@@ -7,7 +7,10 @@ from hma_bench.publication import export_public_site
 
 
 class PublicationTests(unittest.TestCase):
-    def make_source(self, root: Path, name: str, *, session_id: str, cost: float):
+    def make_source(
+        self, root: Path, name: str, *, session_id: str, cost: float,
+        cost_status: str = "estimated",
+    ):
         source = root / name
         source.mkdir()
         row = {
@@ -45,7 +48,7 @@ class PublicationTests(unittest.TestCase):
             "api_calls": 4,
             "estimated_cost_usd": cost,
             "actual_cost_usd": None,
-            "cost_status": "estimated",
+            "cost_status": cost_status,
             "cost_source": "official_docs_snapshot",
             "verifier": {
                 "reward": 1.0,
@@ -83,6 +86,21 @@ class PublicationTests(unittest.TestCase):
                 self.assertNotIn(forbidden, published)
             self.assertEqual(payload["runs"][0]["verifier_passed"], 6)
             self.assertNotIn("checks", payload["runs"][0])
+
+    def test_included_subscription_usage_is_not_displayed_as_free(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = self.make_source(
+                root, "included", session_id="private-session", cost=0.0,
+                cost_status="included",
+            )
+            out = root / "site"
+            export_public_site([source], out)
+            payload = json.loads((out / "results.json").read_text(encoding="utf-8"))
+            self.assertEqual(payload["leaderboard"][0]["cost_display"], "Included")
+            self.assertEqual(payload["summary"]["included_usage_attempts"], 1)
+            page = (out / "index.html").read_text(encoding="utf-8")
+            self.assertIn("cost_display", page)
 
     def test_public_html_uses_text_content_not_inner_html(self):
         with tempfile.TemporaryDirectory() as td:

@@ -12,15 +12,20 @@ provider × model × reasoning effort
 
 The benchmark gives each model the same task workspace and file-only Hermes harness, captures the resulting Git patch, applies that patch to a fresh copy, and runs an executable verifier inside a network-disabled Docker container. It does not use an LLM as the judge.
 
-## Published smoke-test result
+## Published smoke-test results
 
-The sanitized public snapshot currently contains two independent runs of the same configuration:
+The sanitized public snapshot currently contains 11 successful attempts across four model configurations:
 
-| Provider | Resolved model | Reasoning | Task | Passes | Pass@1 | Known estimated cost |
-|---|---|---|---|---:|---:|---:|
-| DeepSeek | `deepseek-v4-flash` | low | `slugify` | 2/2 | 100% | US$0.00155470 total |
+| Provider | Resolved model | Reasoning | Tasks / attempts | Passes | Pass@1 | Cost status |
+|---|---|---|---:|---:|---:|---|
+| DeepSeek | `deepseek-v4-flash` | low | `slugify` × 2 | 2/2 | 100% | US$0.00155470 estimated total |
+| OpenAI Codex | `gpt-5.6-luna` | medium | 3 tasks × 1 | 3/3 | 100% | Included subscription usage; no standalone USD bill |
+| OpenAI Codex | `gpt-5.6-luna` | high | 3 tasks × 1 | 3/3 | 100% | Included subscription usage; no standalone USD bill |
+| OpenAI Codex | `gpt-5.6-luna` | xhigh | 3 tasks × 1 | 3/3 | 100% | Included subscription usage; no standalone USD bill |
 
-This is pipeline evidence, not a general model ranking. The current corpus contains only three small Python tasks, and the published runs cover one task.
+Across the three Luna efforts, medium used 1,383 reasoning tokens in 82.985 seconds, high used 2,016 in 92.370 seconds, and xhigh used 2,937 in 119.384 seconds. All three achieved the same score on this small task set. These are single-run observations, not stability estimates.
+
+This is pipeline evidence, not a general model ranking. The current corpus contains only three small Python tasks. DeepSeek Flash covers one task twice; each Luna effort covers all three tasks once.
 
 The public export intentionally excludes session identifiers, raw agent output, patches, local paths, timestamps, and per-check details. Machine-readable sanitized metrics are available in [`docs/results.json`](docs/results.json).
 

@@ -12,13 +12,18 @@ Provider × Model × Reasoning effort
 
 ## 已發布的煙霧測試結果
 
-目前消毒後的公開快照包含同一設定的兩次獨立執行：
+目前消毒後的公開快照共有 11 次成功執行，涵蓋四種模型設定：
 
-| Provider | 實際解析模型 | Reasoning | 任務 | 通過 | Pass@1 | 已知估算成本 |
-|---|---|---|---|---:|---:|---:|
-| DeepSeek | `deepseek-v4-flash` | low | `slugify` | 2/2 | 100% | 合計 US$0.00155470 |
+| Provider | 實際解析模型 | Reasoning | 題目／執行數 | 通過 | Pass@1 | 成本狀態 |
+|---|---|---|---:|---:|---:|---|
+| DeepSeek | `deepseek-v4-flash` | low | `slugify` × 2 | 2/2 | 100% | 合計估算 US$0.00155470 |
+| OpenAI Codex | `gpt-5.6-luna` | medium | 3 題 × 1 | 3/3 | 100% | 訂閱內含額度；沒有獨立美元帳單 |
+| OpenAI Codex | `gpt-5.6-luna` | high | 3 題 × 1 | 3/3 | 100% | 訂閱內含額度；沒有獨立美元帳單 |
+| OpenAI Codex | `gpt-5.6-luna` | xhigh | 3 題 × 1 | 3/3 | 100% | 訂閱內含額度；沒有獨立美元帳單 |
 
-這只能證明評測管線能實際運作，不是通用模型排行。目前題庫只有三個小型 Python 任務，已發布的兩次執行只涵蓋其中一題。
+Luna 三種 effort 中，medium 使用 1,383 reasoning tokens、耗時 82.985 秒；high 使用 2,016、耗時 92.370 秒；xhigh 使用 2,937、耗時 119.384 秒。三者在這個小型題庫取得相同分數。這些都是單次觀察，不是穩定度估計。
+
+這只能證明評測管線能實際運作，不是通用模型排行。目前題庫只有三個小型 Python 任務；DeepSeek Flash 是同一題兩次，Luna 每種 effort 各涵蓋全部三題一次。
 
 公開匯出會刻意排除 Session 識別碼、Agent 原始輸出、patch、本機路徑、時間戳與逐項隱藏測試細節。消毒後的機器可讀資料位於 [`docs/results.json`](docs/results.json)。
 

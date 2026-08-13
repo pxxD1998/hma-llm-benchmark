@@ -87,6 +87,13 @@ def _build_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
             if group_scored else None
         )
         costs = [_known_cost(item) for item in items]
+        cost_statuses = {str(item.get("cost_status") or "unknown") for item in items}
+        if cost_statuses == {"included"}:
+            cost_display = "Included"
+        elif any(cost is not None for cost in costs):
+            cost_display = f"${sum(cost for cost in costs if cost is not None):.6f}"
+        else:
+            cost_display = "Unavailable"
         leaderboard.append({
             "provider": key[0],
             "model": key[1],
@@ -98,6 +105,8 @@ def _build_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "pass_at_1": group_passed / len(group_scored) if group_scored else None,
             "partial_score": partial,
             "known_cost_usd": sum(cost for cost in costs if cost is not None),
+            "cost_display": cost_display,
+            "cost_statuses": sorted(cost_statuses),
             "input_tokens": sum(int(item.get("input_tokens") or 0) for item in items),
             "output_tokens": sum(int(item.get("output_tokens") or 0) for item in items),
         })
@@ -122,6 +131,9 @@ def _build_payload(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 if scored else None
             ),
             "known_cost_usd": sum(cost for cost in known_costs if cost is not None),
+            "included_usage_attempts": sum(
+                run.get("cost_status") == "included" for run in public_runs
+            ),
         },
         "leaderboard": leaderboard,
         "runs": public_runs,
@@ -139,14 +151,14 @@ def _page(payload: dict[str, Any]) -> str:
 <p><a href="https://github.com/pxxD1998/hma-llm-benchmark">Source code</a></p>
 <h1>HMA LLM Benchmark</h1>
 <p class="lead">A fixed Hermes Agent harness for comparing provider × model × reasoning configurations with executable hidden verifiers.</p>
-<div class="grid"><div class="card"><div class="muted">Attempts</div><div class="metric" id="attempts"></div></div><div class="card"><div class="muted">Pass@1</div><div class="metric" id="pass"></div></div><div class="card"><div class="muted">Known estimated cost</div><div class="metric" id="cost"></div></div><div class="card"><div class="muted">Configurations</div><div class="metric" id="configs"></div></div></div>
+<div class="grid"><div class="card"><div class="muted">Attempts</div><div class="metric" id="attempts"></div></div><div class="card"><div class="muted">Pass@1</div><div class="metric" id="pass"></div></div><div class="card"><div class="muted">Known metered cost</div><div class="metric" id="cost"></div></div><div class="card"><div class="muted">Configurations</div><div class="metric" id="configs"></div></div></div>
 <section class="card"><h2>Leaderboard</h2><p class="muted">Click a heading to sort. These v0.1 results are smoke-test evidence, not a general coding leaderboard.</p><div class="scroll"><table><thead><tr><th data-k="provider">Provider</th><th data-k="model">Model</th><th data-k="reasoning">Reasoning</th><th data-k="pass_at_1">Pass@1</th><th data-k="partial_score">Partial</th><th data-k="attempts">Attempts</th><th data-k="known_cost_usd">Known cost</th><th data-k="input_tokens">Input</th><th data-k="output_tokens">Output</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <h2>Method and limitations</h2><ul><li>The tested model edits a temporary Git workspace using Hermes in safe mode with file tools only.</li><li>Only the Git patch is applied to a fresh copy and evaluated in a network-disabled, read-only Docker verifier.</li><li>Model aliases are recorded separately from the resolved model.</li><li>The current corpus has three small Python tasks. Results do not establish broad software-engineering capability.</li><li>Costs can be estimates derived from a pricing snapshot rather than provider billing.</li><li>The agent process itself runs on the host; only the verifier has the stronger Docker isolation in v0.1.</li></ul>
 <footer>Public export excludes session IDs, raw agent output, patches, local paths, timestamps, and per-check details. See <code>results.json</code> for the machine-readable sanitized data.</footer>
 <script>
 const payload={data};let key="pass_at_1",desc=true;const table=document.querySelector("#rows");const pct=x=>x==null?"—":(100*x).toFixed(1)+"%";const cell=(row,value,cls="")=>{{const td=row.insertCell();if(cls){{const span=document.createElement("span");span.className=cls;span.textContent=String(value);td.appendChild(span)}}else td.textContent=String(value);return td}};
-function draw(){{const rows=[...payload.leaderboard].sort((a,b)=>{{const A=a[key]??-1,B=b[key]??-1;return(A>B?1:A<B?-1:0)*(desc?-1:1)}});table.replaceChildren();for(const item of rows){{const row=table.insertRow();cell(row,item.provider);cell(row,item.model,"pill");cell(row,item.reasoning);cell(row,pct(item.pass_at_1));cell(row,pct(item.partial_score));cell(row,item.attempts);cell(row,"$"+item.known_cost_usd.toFixed(6));cell(row,item.input_tokens.toLocaleString());cell(row,item.output_tokens.toLocaleString())}}}}
-document.querySelector("#attempts").textContent=payload.summary.attempts;document.querySelector("#pass").textContent=pct(payload.summary.pass_at_1);document.querySelector("#cost").textContent="$"+payload.summary.known_cost_usd.toFixed(6);document.querySelector("#configs").textContent=payload.leaderboard.length;document.querySelectorAll("th").forEach(th=>th.addEventListener("click",()=>{{const selected=th.dataset.k;if(key===selected)desc=!desc;else{{key=selected;desc=true}}draw()}}));draw();
+function draw(){{const rows=[...payload.leaderboard].sort((a,b)=>{{const A=a[key]??-1,B=b[key]??-1;return(A>B?1:A<B?-1:0)*(desc?-1:1)}});table.replaceChildren();for(const item of rows){{const row=table.insertRow();cell(row,item.provider);cell(row,item.model,"pill");cell(row,item.reasoning);cell(row,pct(item.pass_at_1));cell(row,pct(item.partial_score));cell(row,item.attempts);cell(row,item.cost_display);cell(row,item.input_tokens.toLocaleString());cell(row,item.output_tokens.toLocaleString())}}}}
+document.querySelector("#attempts").textContent=payload.summary.attempts;document.querySelector("#pass").textContent=pct(payload.summary.pass_at_1);document.querySelector("#cost").textContent="$"+payload.summary.known_cost_usd.toFixed(6)+(payload.summary.included_usage_attempts?" + included usage":"");document.querySelector("#configs").textContent=payload.leaderboard.length;document.querySelectorAll("th").forEach(th=>th.addEventListener("click",()=>{{const selected=th.dataset.k;if(key===selected)desc=!desc;else{{key=selected;desc=true}}draw()}}));draw();
 </script></main></body></html>'''
 
 
